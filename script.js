@@ -1,4 +1,4 @@
-const serverUrl = 'https://my-csi203-service.onrender.com'; 
+const serverUrl = ''; 
 const currentRole = localStorage.getItem('role');
 const currentUsername = localStorage.getItem('username'); 
 

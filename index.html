@@ -7,41 +7,51 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="auth-page">
+    <div class="grid-bg"></div>
 
     <div class="login-wrapper">
         <div class="login-card">
             <div class="login-header">
                 <span class="logo-icon">☁️</span>
-                <h2>My Drive</h2>
+                <h2>My Cloud</h2>
+                <h2>เว็ปเก็บไฟล์</h2>
                 <p>เข้าสู่ระบบเพื่อจัดการไฟล์ของคุณ</p>
             </div>
 
             <div id="loginError" class="error-text"></div>
 
             <div class="input-group">
-                <label for="username">ชื่อผู้ใช้งาน</label>
+                <label for="username">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    ชื่อผู้ใช้งาน
+                </label>
                 <input type="text" id="username" placeholder="กรอก Username" autocomplete="username">
             </div>
+
             <div class="input-group">
-                <label for="password">รหัสผ่าน</label>
+                <label for="password">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    รหัสผ่าน
+                </label>
                 <input type="password" id="password" placeholder="กรอก Password" autocomplete="current-password">
             </div>
 
-            <button class="btn-login" onclick="login()">เข้าสู่ระบบ</button>
+            <button class="btn-login" onclick="login()" id="loginBtn">
+                <span id="loginBtnText">เข้าสู่ระบบ</span>
+            </button>
 
             <div class="login-footer">
                 ยังไม่มีบัญชีใช่ไหม? <a href="register.html">สมัครสมาชิกเลย</a>
             </div>
 
             <div class="demo-text">
-                🔑 <strong style="color:rgba(255,255,255,.6)">บัญชีทดสอบ</strong><br>
-                Admin → username: <code style="color:#93c5fd">admin</code> / password: <code style="color:#93c5fd">password</code>
+                🔑 <strong style="color:rgba(255,255,255,.5)">บัญชีทดสอบ</strong><br>
+                Admin → <code style="color:#22d3ee">admin</code> / <code style="color:#22d3ee">password</code>
             </div>
         </div>
     </div>
 
     <script>
-        // Redirect if already logged in
         const savedRole = localStorage.getItem('role');
         if (savedRole === 'admin') window.location.href = 'admin.html';
         else if (savedRole === 'user') window.location.href = 'dashboard.html';
@@ -52,9 +62,14 @@
             const user = document.getElementById('username').value;
             const pass = document.getElementById('password').value;
             const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginBtn');
+            const btnText = document.getElementById('loginBtnText');
             errEl.textContent = '';
 
-            fetch('https://my-csi203-service.onrender.com/api/login', {
+            btn.disabled = true;
+            btnText.textContent = '⏳ กำลังเข้าสู่ระบบ...';
+
+            fetch('', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: user, password: pass })
@@ -64,13 +79,21 @@
                 if (data.success) {
                     localStorage.setItem('role', data.role);
                     localStorage.setItem('username', data.username);
-                    // Redirect based on role
-                    window.location.href = data.role === 'admin' ? 'admin.html' : 'dashboard.html';
+                    btnText.textContent = '✓ สำเร็จ';
+                    setTimeout(() => {
+                        window.location.href = data.role === 'admin' ? 'admin.html' : 'dashboard.html';
+                    }, 400);
                 } else {
-                    errEl.textContent = data.message;
+                    btn.disabled = false;
+                    btnText.textContent = 'เข้าสู่ระบบ';
+                    errEl.textContent = '⚠ ' + data.message;
                 }
             })
-            .catch(() => errEl.textContent = 'ไม่สามารถเชื่อมต่อ Server ได้');
+            .catch(() => {
+                btn.disabled = false;
+                btnText.textContent = 'เข้าสู่ระบบ';
+                errEl.textContent = '⚠ ไม่สามารถเชื่อมต่อ Server ได้';
+            });
         }
     </script>
 </body>

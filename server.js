@@ -187,7 +187,7 @@ app.delete('/delete/:filename', (req, res) => {
 
 // ══════════════════════════════════════════════════
 app.listen(port, () => { 
-    console.log(`🚀 Server running at https://my-csi203-service.onrender.com:${port}`);
+    console.log(`🚀 Server running at :${port}`);
     console.log(`📁 Upload folder : ${path.join(__dirname, 'uploads')}`);
     console.log(`👥 Users file    : ${usersFilePath}`);
     console.log('');
