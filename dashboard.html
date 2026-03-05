@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Drive — ไฟล์ของฉัน</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="drive-layout">
+
+    <header class="topbar">
+        <div class="logo">
+            <span class="logo-emoji">☁️</span>
+            <h2>My Drive</h2>
+        </div>
+        <div class="user-info">
+            <span id="displayUsername">Loading...</span>
+            <span class="role-badge">USER</span>
+            <button class="btn-logout" onclick="logout()">ออกจากระบบ</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="upload-card">
+                <h3>✦ เพิ่มไฟล์ใหม่</h3>
+
+                <!-- ตัวกรองประเภทไฟล์ -->
+                <select id="fileTypeSelect" onchange="updateFileAccept()" class="full-width-input">
+                    <option value="all">📁 ทุกประเภทไฟล์</option>
+                    <option value="image">🖼️ รูปภาพ</option>
+                    <option value="document">📄 เอกสาร</option>
+                    <option value="video">🎥 วิดีโอ</option>
+                </select>
+
+                <!-- เลือกไฟล์ -->
+                <label for="fileInput" class="custom-file-upload">+ เลือกไฟล์จากเครื่อง</label>
+                <input type="file" id="fileInput" onchange="handleFileSelect()" style="display:none;">
+
+                <!-- Preview ก่อนอัปโหลด -->
+                <div class="preview-box" id="previewBox">
+                    <img id="previewImg" src="" alt="preview" style="display:none;">
+                    <div class="preview-doc" id="previewDoc" style="display:none;">
+                        <span class="doc-icon" id="previewDocIcon"></span>
+                        <div>
+                            <div class="doc-name" id="previewDocName"></div>
+                            <div class="doc-size" id="previewDocSize"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="selectedFileName" class="selected-file-name">ยังไม่ได้เลือกไฟล์</div>
+
+                <button id="uploadBtn" class="btn-primary" onclick="uploadFile()" disabled>📤 เริ่มอัปโหลด</button>
+
+                <!-- Progress bar -->
+                <div class="upload-progress" id="uploadProgress">
+                    <div class="upload-progress-bar" id="progressBar"></div>
+                </div>
+                <div id="uploadStatus"></div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="content-heading">📂 ไฟล์ทั้งหมด</div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ชื่อไฟล์</th>
+                            <th style="width:14%">ขนาด</th>
+                            <th style="width:18%">ดาวน์โหลด</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fileTableBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const serverUrl = 'http://192.168.255.1:5000';
+        const currentRole = localStorage.getItem('role');
+        const currentUsername = localStorage.getItem('username');
+
+        if (!currentRole) { window.location.href = 'index.html'; }
+        if (currentRole === 'admin') { window.location.href = 'admin.html'; }
+
+        document.getElementById('displayUsername').textContent = currentUsername || '—';
+
+        function logout() {
+            localStorage.removeItem('role');
+            localStorage.removeItem('username');
+            window.location.href = 'index.html';
+        }
+
+        // ── File Accept Filter ─────────────────────────
+        function updateFileAccept() {
+            const val = document.getElementById('fileTypeSelect').value;
+            const map = { image: 'image/*', document: '.pdf,.doc,.docx,.txt,.xls,.xlsx', video: 'video/*' };
+            document.getElementById('fileInput').accept = map[val] || '*/*';
+            // รีเซ็ต preview เมื่อเปลี่ยนประเภท
+            clearPreview();
+        }
+
+        // ── File Select + Preview ──────────────────────
+        function handleFileSelect() {
+            const file = document.getElementById('fileInput').files[0];
+            const btn = document.getElementById('uploadBtn');
+            const nameEl = document.getElementById('selectedFileName');
+
+            if (!file) { clearPreview(); return; }
+
+            btn.disabled = false;
+            nameEl.textContent = `📁 ${file.name}`;
+            nameEl.style.color = '#2563eb';
+
+            showPreview(file);
+        }
+
+        function showPreview(file) {
+            const box = document.getElementById('previewBox');
+            const img = document.getElementById('previewImg');
+            const doc = document.getElementById('previewDoc');
+            const ext = file.name.split('.').pop().toLowerCase();
+            const isImage = ['jpg','jpeg','png','gif','webp','bmp','svg'].includes(ext);
+
+            box.style.display = 'block';
+
+            if (isImage) {
+                img.style.display = 'block';
+                doc.style.display = 'none';
+                const reader = new FileReader();
+                reader.onload = e => { img.src = e.target.result; };
+                reader.readAsDataURL(file);
+            } else {
+                img.style.display = 'none';
+                doc.style.display = 'flex';
+                document.getElementById('previewDocIcon').textContent = getFileIcon(file.name);
+                document.getElementById('previewDocName').textContent = file.name;
+                document.getElementById('previewDocSize').textContent = formatSize(file.size);
+            }
+        }
+
+        function clearPreview() {
+            document.getElementById('previewBox').style.display = 'none';
+            document.getElementById('previewImg').src = '';
+            document.getElementById('selectedFileName').textContent = 'ยังไม่ได้เลือกไฟล์';
+            document.getElementById('selectedFileName').style.color = '';
+            document.getElementById('uploadBtn').disabled = true;
+        }
+
+        // ── Helpers ────────────────────────────────────
+        function getFileIcon(n) {
+            const e = n.split('.').pop().toLowerCase();
+            if (['jpg','jpeg','png','gif','webp','bmp','svg'].includes(e)) return '🖼️';
+            if (['pdf'].includes(e)) return '📕';
+            if (['doc','docx'].includes(e)) return '📘';
+            if (['xls','xlsx'].includes(e)) return '📗';
+            if (['ppt','pptx'].includes(e)) return '📙';
+            if (['txt'].includes(e)) return '📄';
+            if (['mp4','mov','avi'].includes(e)) return '🎬';
+            if (['mp3','wav'].includes(e)) return '🎵';
+            if (['js','html','css','json','py'].includes(e)) return '💻';
+            if (['zip','rar','7z'].includes(e)) return '🗂️';
+            return '📝';
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+            return (bytes/1024/1024).toFixed(2) + ' MB';
+        }
+
+        // ── Upload ─────────────────────────────────────
+        function uploadFile() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return;
+            const btn = document.getElementById('uploadBtn');
+            const progress = document.getElementById('uploadProgress');
+            const bar = document.getElementById('progressBar');
+            const statusEl = document.getElementById('uploadStatus');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ กำลังอัปโหลด...';
+            progress.style.display = 'block';
+            bar.style.width = '0%';
+
+            // Simulate progress animation
+            let p = 0;
+            const ticker = setInterval(() => {
+                p = Math.min(p + Math.random() * 15, 85);
+                bar.style.width = p + '%';
+            }, 200);
+
+            const fd = new FormData();
+            fd.append('file', file);
+
+            fetch(`${serverUrl}/upload`, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(() => {
+                    clearInterval(ticker);
+                    bar.style.width = '100%';
+                    setTimeout(() => {
+                        progress.style.display = 'none';
+                        statusEl.textContent = '✅ อัปโหลดสำเร็จ!';
+                        document.getElementById('fileInput').value = '';
+                        clearPreview();
+                        btn.textContent = '📤 เริ่มอัปโหลด';
+                        loadFileList();
+                        setTimeout(() => statusEl.textContent = '', 3000);
+                    }, 400);
+                })
+                .catch(() => {
+                    clearInterval(ticker);
+                    progress.style.display = 'none';
+                    btn.disabled = false;
+                    btn.textContent = '📤 เริ่มอัปโหลด';
+                    statusEl.style.color = 'var(--rose)';
+                    statusEl.textContent = '❌ อัปโหลดไม่สำเร็จ';
+                });
+        }
+
+        // ── Load File List ─────────────────────────────
+        function loadFileList() {
+            fetch(`${serverUrl}/files`).then(r => r.json()).then(files => {
+                const tbody = document.getElementById('fileTableBody');
+                tbody.innerHTML = '';
+                if (!files.length) {
+                    tbody.innerHTML = `<tr><td colspan="3">
+                        <div class="empty-state">
+                            <span class="empty-icon">📭</span>
+                            <p>ยังไม่มีไฟล์ในระบบ<br>เริ่มอัปโหลดไฟล์แรกของคุณได้เลย!</p>
+                        </div>
+                    </td></tr>`;
+                    return;
+                }
+                files.forEach(f => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span class="file-icon">${getFileIcon(f.name)}</span>${f.name}</td>
+                        <td>${formatSize(f.size)}</td>
+                        <td><a href="${serverUrl}/download/${f.name}" class="btn-download" download>⬇️ ดาวน์โหลด</a></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        loadFileList();
+    </script>
+</body>
+</html>

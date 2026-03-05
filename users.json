@@ -1,0 +1,37 @@
+[
+  {
+    "username": "admin",
+    "password": "password",
+    "role": "admin"
+  },
+  {
+    "username": "ผักบุ้ง",
+    "password": "mk",
+    "role": "admin"
+  },
+  {
+    "username": "สมพง",
+    "password": "12345",
+    "role": "user"
+  },
+  {
+    "username": "สมหมาย",
+    "password": "12345",
+    "role": "user"
+  },
+  {
+    "username": "จัตรุง",
+    "password": "1234",
+    "role": "user"
+  },
+  {
+    "username": "ณฐกร",
+    "password": "1234",
+    "role": "user"
+  },
+  {
+    "username": "เชฟ",
+    "password": "1234",
+    "role": "user"
+  }
+]

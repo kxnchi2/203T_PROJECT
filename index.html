@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ — My Drive</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <span class="logo-icon">☁️</span>
+                <h2>My Drive</h2>
+                <p>เข้าสู่ระบบเพื่อจัดการไฟล์ของคุณ</p>
+            </div>
+
+            <div id="loginError" class="error-text"></div>
+
+            <div class="input-group">
+                <label for="username">ชื่อผู้ใช้งาน</label>
+                <input type="text" id="username" placeholder="กรอก Username" autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label for="password">รหัสผ่าน</label>
+                <input type="password" id="password" placeholder="กรอก Password" autocomplete="current-password">
+            </div>
+
+            <button class="btn-login" onclick="login()">เข้าสู่ระบบ</button>
+
+            <div class="login-footer">
+                ยังไม่มีบัญชีใช่ไหม? <a href="register.html">สมัครสมาชิกเลย</a>
+            </div>
+
+            <div class="demo-text">
+                🔑 <strong style="color:rgba(255,255,255,.6)">บัญชีทดสอบ</strong><br>
+                Admin → username: <code style="color:#93c5fd">admin</code> / password: <code style="color:#93c5fd">password</code>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Redirect if already logged in
+        const savedRole = localStorage.getItem('role');
+        if (savedRole === 'admin') window.location.href = 'admin.html';
+        else if (savedRole === 'user') window.location.href = 'dashboard.html';
+
+        document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+        function login() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const errEl = document.getElementById('loginError');
+            errEl.textContent = '';
+
+            fetch('http://192.168.255.1:5000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    localStorage.setItem('role', data.role);
+                    localStorage.setItem('username', data.username);
+                    // Redirect based on role
+                    window.location.href = data.role === 'admin' ? 'admin.html' : 'dashboard.html';
+                } else {
+                    errEl.textContent = data.message;
+                }
+            })
+            .catch(() => errEl.textContent = 'ไม่สามารถเชื่อมต่อ Server ได้');
+        }
+    </script>
+</body>
+</html>

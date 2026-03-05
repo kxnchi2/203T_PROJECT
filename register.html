@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สมัครสมาชิก — My Drive</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <span class="logo-icon">📝</span>
+                <h2>สร้างบัญชีใหม่</h2>
+                <p>เริ่มต้นใช้งาน My Drive ได้เลย</p>
+            </div>
+
+            <div id="regMessage" class="error-text"></div>
+
+            <div class="input-group">
+                <label for="regUsername">ชื่อผู้ใช้งาน</label>
+                <input type="text" id="regUsername" placeholder="ตั้งชื่อ Username" autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label for="regPassword">รหัสผ่าน</label>
+                <input type="password" id="regPassword" placeholder="ตั้ง Password (อย่างน้อย 4 ตัว)" autocomplete="new-password">
+            </div>
+
+            <button class="btn-login" onclick="register()">สมัครสมาชิก</button>
+
+            <div class="login-footer">
+                มีบัญชีอยู่แล้ว? <a href="index.html">เข้าสู่ระบบที่นี่</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('keydown', e => { if (e.key === 'Enter') register(); });
+
+        function register() {
+            const user = document.getElementById('regUsername').value.trim();
+            const pass = document.getElementById('regPassword').value;
+            const msgEl = document.getElementById('regMessage');
+            msgEl.textContent = '';
+
+            if (!user || !pass) { msgEl.textContent = 'กรุณากรอกข้อมูลให้ครบถ้วน!'; return; }
+
+            fetch('http://192.168.255.1:5000/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    msgEl.style.color = '#6ee7b7';
+                    msgEl.textContent = '✅ ' + data.message;
+                    setTimeout(() => window.location.href = 'index.html', 1500);
+                } else {
+                    msgEl.style.color = '#fca5a5';
+                    msgEl.textContent = data.message;
+                }
+            })
+            .catch(() => { msgEl.textContent = 'ไม่สามารถเชื่อมต่อ Server ได้'; });
+        }
+    </script>
+</body>
+</html>

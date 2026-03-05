@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — My Drive</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="drive-layout admin-layout">
+
+    <header class="topbar">
+        <div class="logo">
+            <span class="logo-emoji">🛡️</span>
+            <h2>Admin Panel</h2>
+        </div>
+        <div class="user-info">
+            <span id="displayUsername">Loading...</span>
+            <span class="role-badge admin-badge">ADMIN</span>
+            <button class="btn-logout" onclick="logout()">ออกจากระบบ</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="upload-card admin-sidebar-card">
+                <h3>📤 อัปโหลดไฟล์</h3>
+
+                <select id="fileTypeSelect" onchange="updateFileAccept()" class="full-width-input">
+                    <option value="all">📁 ทุกประเภทไฟล์</option>
+                    <option value="image">🖼️ รูปภาพ</option>
+                    <option value="document">📄 เอกสาร</option>
+                    <option value="video">🎥 วิดีโอ</option>
+                </select>
+
+                <label for="fileInput" class="custom-file-upload" style="color:var(--violet);border-color:var(--violet);">
+                    + เลือกไฟล์จากเครื่อง
+                </label>
+                <input type="file" id="fileInput" onchange="handleFileSelect()" style="display:none;">
+
+                <!-- Preview -->
+                <div class="preview-box" id="previewBox">
+                    <img id="previewImg" src="" alt="preview" style="display:none;">
+                    <div class="preview-doc" id="previewDoc" style="display:none;">
+                        <span class="doc-icon" id="previewDocIcon"></span>
+                        <div>
+                            <div class="doc-name" id="previewDocName"></div>
+                            <div class="doc-size" id="previewDocSize"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="selectedFileName" class="selected-file-name">ยังไม่ได้เลือกไฟล์</div>
+
+                <button id="uploadBtn" class="btn-primary"
+                    style="background:linear-gradient(135deg,var(--violet),var(--violet-lt));box-shadow:0 4px 14px rgba(124,58,237,.35);"
+                    onclick="uploadFile()" disabled>
+                    📤 เริ่มอัปโหลด
+                </button>
+
+                <div class="upload-progress" id="uploadProgress">
+                    <div class="upload-progress-bar" id="progressBar" style="background:linear-gradient(90deg,var(--violet),var(--violet-lt),var(--violet));background-size:200% 100%;"></div>
+                </div>
+                <div id="uploadStatus"></div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="content">
+
+            <!-- Stats -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon blue">👥</div>
+                    <div><div class="stat-label">ผู้ใช้ทั้งหมด</div><div class="stat-value" id="statUsers">—</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">📁</div>
+                    <div><div class="stat-label">ไฟล์ทั้งหมด</div><div class="stat-value" id="statFiles">—</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon violet">🛡️</div>
+                    <div><div class="stat-label">แอดมิน</div><div class="stat-value" id="statAdmins">—</div></div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tab-nav">
+                <button class="tab-btn active admin-tab" onclick="switchTab('files')">📂 จัดการไฟล์</button>
+                <button class="tab-btn" onclick="switchTab('users')">👥 จัดการผู้ใช้</button>
+            </div>
+
+            <!-- File Tab -->
+            <div class="tab-panel active" id="tab-files">
+                <div class="content-heading" style="margin-bottom:16px;">📂 ไฟล์ทั้งหมดในระบบ</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ชื่อไฟล์</th>
+                                <th style="width:13%">ขนาด</th>
+                                <th style="width:28%">การจัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fileTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- User Tab -->
+            <div class="tab-panel" id="tab-users">
+                <div class="add-user-card">
+                    <h4>➕ เพิ่มผู้ใช้ใหม่</h4>
+                    <div class="add-user-form">
+                        <div class="form-field">
+                            <label>Username</label>
+                            <input type="text" id="newUsername" class="form-input" placeholder="ชื่อผู้ใช้">
+                        </div>
+                        <div class="form-field">
+                            <label>Password</label>
+                            <input type="password" id="newPassword" class="form-input" placeholder="รหัสผ่าน">
+                        </div>
+                        <div class="form-field" style="max-width:130px;">
+                            <label>Role</label>
+                            <select id="newRole" class="form-input">
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <button class="btn-violet" onclick="addUser()">เพิ่มผู้ใช้</button>
+                    </div>
+                </div>
+
+                <div class="content-heading" style="margin-bottom:16px;">👥 รายชื่อผู้ใช้ทั้งหมด</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:5%">#</th>
+                                <th>Username</th>
+                                <th style="width:16%">Role</th>
+                                <th style="width:45%">การจัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ══ Modal: ยืนยันลบไฟล์ ══ -->
+    <div id="deleteFileModal" class="modal-overlay" style="display:none;">
+        <div class="modal-box" style="text-align:center; max-width:400px;">
+            <div class="modal-delete-icon">🗑️</div>
+            <h4 style="margin-bottom:8px;">ยืนยันการลบไฟล์</h4>
+            <p>คุณต้องการลบไฟล์นี้อย่างถาวรใช่ไหม?</p>
+            <div class="modal-file-name" id="deleteFileName"></div>
+            <p style="font-size:.8rem;color:#f43f5e;">การกระทำนี้ไม่สามารถย้อนกลับได้</p>
+            <div class="modal-actions" style="justify-content:center;">
+                <button class="btn-cancel" onclick="closeDeleteModal()">ยกเลิก</button>
+                <button class="btn-danger" onclick="confirmDeleteFile()">ลบถาวร</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Modal: ยืนยันลบผู้ใช้ ══ -->
+    <div id="deleteUserModal" class="modal-overlay" style="display:none;">
+        <div class="modal-box" style="text-align:center; max-width:400px;">
+            <div class="modal-delete-icon">👤</div>
+            <h4 style="margin-bottom:8px;">ยืนยันการลบผู้ใช้</h4>
+            <p>คุณต้องการลบบัญชีผู้ใช้นี้อย่างถาวรใช่ไหม?</p>
+            <div class="modal-file-name" id="deleteUserName"></div>
+            <div class="modal-actions" style="justify-content:center;">
+                <button class="btn-cancel" onclick="closeDeleteUserModal()">ยกเลิก</button>
+                <button class="btn-danger" onclick="confirmDeleteUser()">ลบบัญชี</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Modal: รีเซ็ตรหัสผ่าน ══ -->
+    <div id="pwModal" class="modal-overlay" style="display:none;">
+        <div class="modal-box">
+            <h4>🔑 รีเซ็ตรหัสผ่าน: <span id="modalUsername"></span></h4>
+            <div class="form-field" style="margin-bottom:0;">
+                <label>รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>
+                <input type="password" id="newPwInput" class="form-input" placeholder="กรอกรหัสผ่านใหม่">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+                <button class="btn-violet" onclick="confirmResetPw()">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const serverUrl = 'http://192.168.255.1:5000';
+        const currentRole = localStorage.getItem('role');
+        const currentUsername = localStorage.getItem('username');
+
+        if (!currentRole) window.location.href = 'index.html';
+        if (currentRole !== 'admin') window.location.href = 'dashboard.html';
+
+        document.getElementById('displayUsername').textContent = currentUsername || '—';
+
+        // ── Toast ──────────────────────────────────────
+        function showToast(msg, isError = false) {
+            const t = document.createElement('div');
+            t.className = 'toast' + (isError ? ' error' : '');
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3500);
+        }
+
+        // ── Logout ─────────────────────────────────────
+        function logout() {
+            localStorage.removeItem('role');
+            localStorage.removeItem('username');
+            window.location.href = 'index.html';
+        }
+
+        // ── Tabs ───────────────────────────────────────
+        function switchTab(name) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active','admin-tab'));
+            document.getElementById('tab-' + name).classList.add('active');
+            const btns = document.querySelectorAll('.tab-btn');
+            btns[name === 'files' ? 0 : 1].classList.add('active','admin-tab');
+            if (name === 'users') loadUsers();
+        }
+
+        // ── Helpers ────────────────────────────────────
+        function getFileIcon(n) {
+            const e = n.split('.').pop().toLowerCase();
+            if (['jpg','jpeg','png','gif','webp','bmp','svg'].includes(e)) return '🖼️';
+            if (['pdf'].includes(e)) return '📕';
+            if (['doc','docx'].includes(e)) return '📘';
+            if (['xls','xlsx'].includes(e)) return '📗';
+            if (['ppt','pptx'].includes(e)) return '📙';
+            if (['txt'].includes(e)) return '📄';
+            if (['mp4','mov','avi'].includes(e)) return '🎬';
+            if (['mp3','wav'].includes(e)) return '🎵';
+            if (['js','html','css','json','py'].includes(e)) return '💻';
+            if (['zip','rar','7z'].includes(e)) return '🗂️';
+            return '📝';
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+            return (bytes/1024/1024).toFixed(2) + ' MB';
+        }
+
+        // ── File Select + Preview ──────────────────────
+        function updateFileAccept() {
+            const val = document.getElementById('fileTypeSelect').value;
+            const map = { image: 'image/*', document: '.pdf,.doc,.docx,.txt,.xls,.xlsx', video: 'video/*' };
+            document.getElementById('fileInput').accept = map[val] || '*/*';
+            clearPreview();
+        }
+
+        function handleFileSelect() {
+            const file = document.getElementById('fileInput').files[0];
+            const btn = document.getElementById('uploadBtn');
+            const nameEl = document.getElementById('selectedFileName');
+            if (!file) { clearPreview(); return; }
+            btn.disabled = false;
+            nameEl.textContent = `📁 ${file.name}`;
+            nameEl.style.color = 'var(--violet)';
+            showPreview(file);
+        }
+
+        function showPreview(file) {
+            const box = document.getElementById('previewBox');
+            const img = document.getElementById('previewImg');
+            const doc = document.getElementById('previewDoc');
+            const ext = file.name.split('.').pop().toLowerCase();
+            const isImage = ['jpg','jpeg','png','gif','webp','bmp','svg'].includes(ext);
+            box.style.display = 'block';
+            if (isImage) {
+                img.style.display = 'block'; doc.style.display = 'none';
+                const reader = new FileReader();
+                reader.onload = e => { img.src = e.target.result; };
+                reader.readAsDataURL(file);
+            } else {
+                img.style.display = 'none'; doc.style.display = 'flex';
+                document.getElementById('previewDocIcon').textContent = getFileIcon(file.name);
+                document.getElementById('previewDocName').textContent = file.name;
+                document.getElementById('previewDocSize').textContent = formatSize(file.size);
+            }
+        }
+
+        function clearPreview() {
+            document.getElementById('previewBox').style.display = 'none';
+            document.getElementById('previewImg').src = '';
+            document.getElementById('selectedFileName').textContent = 'ยังไม่ได้เลือกไฟล์';
+            document.getElementById('selectedFileName').style.color = '';
+            document.getElementById('uploadBtn').disabled = true;
+        }
+
+        // ── Upload ─────────────────────────────────────
+        function uploadFile() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return;
+            const btn = document.getElementById('uploadBtn');
+            const progress = document.getElementById('uploadProgress');
+            const bar = document.getElementById('progressBar');
+            const statusEl = document.getElementById('uploadStatus');
+
+            btn.disabled = true; btn.textContent = '⏳ กำลังอัปโหลด...';
+            progress.style.display = 'block'; bar.style.width = '0%';
+
+            let p = 0;
+            const ticker = setInterval(() => { p = Math.min(p + Math.random()*15, 85); bar.style.width = p + '%'; }, 200);
+
+            const fd = new FormData(); fd.append('file', file);
+            fetch(`${serverUrl}/upload`, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(() => {
+                    clearInterval(ticker); bar.style.width = '100%';
+                    setTimeout(() => {
+                        progress.style.display = 'none';
+                        showToast('✅ อัปโหลดไฟล์สำเร็จ');
+                        document.getElementById('fileInput').value = '';
+                        clearPreview(); btn.textContent = '📤 เริ่มอัปโหลด';
+                        loadFileList(); loadStats();
+                    }, 400);
+                })
+                .catch(() => {
+                    clearInterval(ticker); progress.style.display = 'none';
+                    btn.disabled = false; btn.textContent = '📤 เริ่มอัปโหลด';
+                    showToast('❌ อัปโหลดไม่สำเร็จ', true);
+                });
+        }
+
+        // ── File List ──────────────────────────────────
+        function loadFileList() {
+            fetch(`${serverUrl}/files`).then(r => r.json()).then(files => {
+                const tbody = document.getElementById('fileTableBody');
+                tbody.innerHTML = '';
+                if (!files.length) {
+                    tbody.innerHTML = `<tr><td colspan="3">
+                        <div class="empty-state">
+                            <span class="empty-icon">📭</span>
+                            <p>ยังไม่มีไฟล์ในระบบ</p>
+                        </div>
+                    </td></tr>`;
+                    return;
+                }
+                files.forEach(f => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span class="file-icon">${getFileIcon(f.name)}</span>${f.name}</td>
+                        <td>${formatSize(f.size)}</td>
+                        <td class="action-btns">
+                            <a href="${serverUrl}/download/${f.name}" class="btn-download" download>⬇️ ดาวน์โหลด</a>
+                            <button class="btn-delete" onclick="openDeleteFileModal('${f.name}')">🗑️ ลบ</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        // ── Delete File Modal ──────────────────────────
+        let pendingDeleteFile = '';
+
+        function openDeleteFileModal(filename) {
+            pendingDeleteFile = filename;
+            document.getElementById('deleteFileName').textContent = filename;
+            document.getElementById('deleteFileModal').style.display = 'flex';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteFileModal').style.display = 'none';
+            pendingDeleteFile = '';
+        }
+
+        function confirmDeleteFile() {
+            if (!pendingDeleteFile) return;
+            fetch(`${serverUrl}/delete/${pendingDeleteFile}`, { method: 'DELETE' })
+                .then(r => r.json())
+                .then(() => {
+                    showToast('🗑️ ลบไฟล์สำเร็จ');
+                    closeDeleteModal();
+                    loadFileList(); loadStats();
+                });
+        }
+
+        document.getElementById('deleteFileModal').addEventListener('click', e => {
+            if (e.target === e.currentTarget) closeDeleteModal();
+        });
+
+        // ── Users ──────────────────────────────────────
+        function loadUsers() {
+            fetch(`${serverUrl}/api/users`).then(r => r.json()).then(users => {
+                const tbody = document.getElementById('userTableBody');
+                tbody.innerHTML = '';
+                users.forEach((u, i) => {
+                    const isRoot = u.username === 'admin';
+                    const isSelf = u.username === currentUsername;
+                    const roleLabel = u.role === 'admin'
+                        ? '<span class="role-badge admin-badge" style="font-size:.65rem;">ADMIN</span>'
+                        : '<span class="role-badge" style="font-size:.65rem;">USER</span>';
+
+                    const toggleBtn = !isRoot
+                        ? `<button class="btn-role ${u.role==='user'?'make-admin':''}" onclick="changeRole('${u.username}','${u.role==='user'?'admin':'user'}')">
+                            ${u.role==='user' ? '⬆️ เป็น Admin' : '⬇️ เป็น User'}
+                           </button>` : '';
+                    const resetBtn = !isSelf
+                        ? `<button class="btn-reset-pw" onclick="openResetModal('${u.username}')">🔑 รีเซ็ต PW</button>` : '';
+                    const deleteBtn = !isRoot && !isSelf
+                        ? `<button class="btn-delete" onclick="openDeleteUserModal('${u.username}')">🗑️ ลบ</button>` : '';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="color:var(--muted);font-size:.8rem;">${i+1}</td>
+                        <td style="font-weight:600;">${u.username}${isSelf?' <span style="color:var(--muted);font-size:.75rem;">(คุณ)</span>':''}</td>
+                        <td>${roleLabel}</td>
+                        <td class="action-btns">${toggleBtn}${resetBtn}${deleteBtn}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        function addUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            if (!username || !password) { showToast('กรุณากรอกข้อมูลให้ครบ', true); return; }
+            fetch(`${serverUrl}/api/users`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, role })
+            }).then(r => r.json()).then(d => {
+                if (d.success) {
+                    showToast('✅ ' + d.message);
+                    document.getElementById('newUsername').value = '';
+                    document.getElementById('newPassword').value = '';
+                    loadUsers(); loadStats();
+                } else showToast(d.message, true);
+            });
+        }
+
+        function changeRole(username, newRole) {
+            fetch(`${serverUrl}/api/users/${username}/role`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: newRole })
+            }).then(r => r.json()).then(d => {
+                if (d.success) { showToast('✅ ' + d.message); loadUsers(); loadStats(); }
+                else showToast(d.message, true);
+            });
+        }
+
+        // ── Delete User Modal ──────────────────────────
+        let pendingDeleteUser = '';
+
+        function openDeleteUserModal(username) {
+            pendingDeleteUser = username;
+            document.getElementById('deleteUserName').textContent = username;
+            document.getElementById('deleteUserModal').style.display = 'flex';
+        }
+
+        function closeDeleteUserModal() {
+            document.getElementById('deleteUserModal').style.display = 'none';
+            pendingDeleteUser = '';
+        }
+
+        function confirmDeleteUser() {
+            if (!pendingDeleteUser) return;
+            fetch(`${serverUrl}/api/users/${pendingDeleteUser}`, { method: 'DELETE' })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) { showToast('🗑️ ' + d.message); }
+                    else showToast(d.message, true);
+                    closeDeleteUserModal();
+                    loadUsers(); loadStats();
+                });
+        }
+
+        document.getElementById('deleteUserModal').addEventListener('click', e => {
+            if (e.target === e.currentTarget) closeDeleteUserModal();
+        });
+
+        // ── Password Reset Modal ───────────────────────
+        let resetTarget = '';
+
+        function openResetModal(username) {
+            resetTarget = username;
+            document.getElementById('modalUsername').textContent = username;
+            document.getElementById('newPwInput').value = '';
+            document.getElementById('pwModal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('pwModal').style.display = 'none'; resetTarget = ''; }
+
+        function confirmResetPw() {
+            const pw = document.getElementById('newPwInput').value;
+            if (!pw || pw.length < 4) { showToast('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร', true); return; }
+            fetch(`${serverUrl}/api/users/${resetTarget}/password`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ newPassword: pw })
+            }).then(r => r.json()).then(d => {
+                if (d.success) { showToast('🔑 ' + d.message); closeModal(); }
+                else showToast(d.message, true);
+            });
+        }
+
+        document.getElementById('pwModal').addEventListener('click', e => {
+            if (e.target === e.currentTarget) closeModal();
+        });
+
+        // ── Stats ──────────────────────────────────────
+        function loadStats() {
+            Promise.all([
+                fetch(`${serverUrl}/api/users`).then(r => r.json()),
+                fetch(`${serverUrl}/files`).then(r => r.json())
+            ]).then(([users, files]) => {
+                document.getElementById('statUsers').textContent = users.length;
+                document.getElementById('statFiles').textContent = files.length;
+                document.getElementById('statAdmins').textContent = users.filter(u => u.role==='admin').length;
+            });
+        }
+
+        // ── Init ───────────────────────────────────────
+        loadFileList();
+        loadStats();
+    </script>
+</body>
+</html>
