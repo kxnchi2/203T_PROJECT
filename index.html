@@ -54,7 +54,7 @@
             const errEl = document.getElementById('loginError');
             errEl.textContent = '';
 
-            fetch('http://192.168.255.1:5000/api/login', {
+            fetch('https://my-csi203-service.onrender.com/api/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: user, password: pass })

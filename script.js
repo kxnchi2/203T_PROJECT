@@ -1,4 +1,4 @@
-const serverUrl = 'http://192.168.255.1:5000'; 
+const serverUrl = 'https://my-csi203-service.onrender.com'; 
 const currentRole = localStorage.getItem('role');
 const currentUsername = localStorage.getItem('username'); 
 
